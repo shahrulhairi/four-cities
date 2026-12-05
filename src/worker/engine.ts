@@ -200,6 +200,10 @@ export class Engine {
       district: [],
       occupation: [],
       age: [],
+      education: [],
+      inSchool: [],
+      mood: [],
+      housed: [],
       jobSlots: city.jobSlots,
       jobFilled: city.jobSlots.map(() => 0),
       housing: Math.floor(city.housingStock),
@@ -217,6 +221,10 @@ export class Engine {
       v.district.push(h === NONE ? 0 : (w.households[h]?.district ?? 0));
       v.occupation.push(c.occupation[id] as number);
       v.age.push(age(w, id));
+      v.education.push(c.education[id] as number);
+      v.inSchool.push(c.inSchool[id] as number);
+      v.mood.push(Math.round((c.mood[id] as number) * 100) / 100);
+      v.housed.push(h !== NONE && w.households[h]?.housed ? 1 : 0);
       const o = c.occupation[id] as number;
       if (o >= 0) v.jobFilled[o]!++;
       if (oldest < 0 || c.birthTick[id]! < c.birthTick[oldest]!) oldest = id;

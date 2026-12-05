@@ -56,6 +56,13 @@ export interface CityView {
   district: number[];
   occupation: number[];
   age: number[];
+  /** 0 none, 1 primary, 2 secondary. */
+  education: number[];
+  inSchool: number[];
+  /** -1..1 */
+  mood: number[];
+  /** 1 if the citizen's household has a home. */
+  housed: number[];
   jobSlots: number[];
   jobFilled: number[];
   housing: number;

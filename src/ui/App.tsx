@@ -26,19 +26,20 @@ export function App() {
   const [drawers, setDrawers] = useState<Drawer[]>([]);
   const [query, setQuery] = useState("");
   const [intro, setIntro] = useState(true);
+  const [selected, setSelected] = useState<number | null>(null);
 
   const drawer = drawers.at(-1) ?? null;
 
-  // Tell the worker which views are on screen. Order: city, search, drawer.
+  // Tell the worker which views are on screen. Slots: city, search, selected citizen, drawer.
   const views = useMemo<ViewRequest[]>(() => {
-    const v: ViewRequest[] = [];
-    if (cityId !== null) {
-      v.push({ kind: "city", cityId });
-      v.push({ kind: "search", query, cityId });
-    }
-    if (drawer) v.push(drawer.kind === "why" ? { kind: "why", eventId: drawer.eventId } : { kind: drawer.kind, id: drawer.id });
-    return v;
-  }, [cityId, query, drawer]);
+    const none: ViewRequest = { kind: "none" };
+    return [
+      cityId !== null ? { kind: "city", cityId } : none,
+      cityId !== null ? { kind: "search", query, cityId } : none,
+      cityId !== null && selected !== null ? { kind: "citizen", id: selected } : none,
+      drawer ? (drawer.kind === "why" ? { kind: "why", eventId: drawer.eventId } : { kind: drawer.kind, id: drawer.id }) : none,
+    ];
+  }, [cityId, query, drawer, selected]);
   useEffect(() => sim.setViews(views), [views, sim.setViews]);
 
   const ov = sim.overview;
@@ -66,29 +67,28 @@ export function App() {
   const details = sim.details;
   const cityView = cityId !== null ? (details[0] as CityView | null) : null;
   const searchView = cityId !== null ? (details[1] as SearchView | null) : null;
-  const drawerView = drawer ? details[cityId !== null ? 2 : 0] : null;
+  const selectedView = cityId !== null && selected !== null ? (details[2] as CitizenView | null) : null;
+  const drawerView = drawer ? (details[3] ?? null) : null;
   const push = (d: Drawer) => setDrawers((s) => [...s.slice(-12), d]);
   const openPerson = (id: number) => push({ kind: "citizen", id });
   const openWhy = (eventId: number) => push({ kind: "why", eventId });
+
+  const selectCity = (id: number | null) => {
+    setCityId(id);
+    setSelected(null);
+  };
 
   return (
     <div className="app">
       <header className="top">
         <h1>FOUR CITIES</h1>
-        <span className="date">{formatDate(Math.max(0, ov.tick))}</span>
-        <div className="speeds">
-          {SPEED_BUTTONS.map((b) => (
-            <button key={b.speed} title={b.title} className={ov.speed === b.speed ? "on" : ""} onClick={() => sim.send({ type: "set_speed", speed: b.speed })}>
-              {b.label}
-            </button>
-          ))}
-        </div>
         <div className="influence" title="Influence regenerates 10 per year. Providence acts spend it.">
-          Influence
+          <i>✦</i>
           <div className="meter">
             <i style={{ width: `${ov.sandbox ? 100 : (ov.influence / INFLUENCE_MAX) * 100}%` }} />
           </div>
           <span>{ov.sandbox ? "∞" : Math.floor(ov.influence)}</span>
+          <small>influence</small>
         </div>
         {ov.followed && (
           <button className="link following" onClick={() => openPerson(ov.followed!.id)}>
@@ -103,22 +103,22 @@ export function App() {
             const seed = Math.floor(Math.random() * 1_000_000);
             sim.resetEvents();
             setDrawers([]);
-            setCityId(null);
+            selectCity(null);
             sim.send({ type: "new_world", seed });
           }}
           title="Found a new world with a random seed"
         >
           New world
         </button>
-        <span className="muted small">seed {ov.seed}</span>
+        <span className="seed small">seed {ov.seed}</span>
       </header>
 
       {intro && (
         <div className="intro">
           <p>
-            You are the <strong>Observer</strong>. Four cities live on their own: every dot is a person who chooses their own school, work, partner and family.
-            Press <strong>▶</strong>, open a city, click anyone to follow their life, and ask <em>why</em> about anything that happens. You cannot command anyone,
-            but you can spend Influence to change circumstances.
+            You are the <strong>Observer</strong>. Four cities live on their own: every tiny figure is a real person who chooses their own school, work, partner
+            and family. Press <strong>▶</strong>, open a city, click anyone to follow their life, and ask <em>why</em> about anything that happens. You cannot
+            command anyone, but you can spend Influence to change circumstances.
           </p>
           <button onClick={() => setIntro(false)}>Got it</button>
         </div>
@@ -126,22 +126,36 @@ export function App() {
 
       <main className="body">
         <div className="main-wrap">
-        <div className="main">
-          {cityId === null ? (
-            <Overview view={ov} onOpenCity={(i) => setCityId(i)} />
-          ) : (
-            <CityPanel
-              overview={ov}
-              view={cityView?.kind === "city" ? cityView : null}
-              search={searchView?.kind === "search" ? searchView : null}
-              query={query}
-              onQuery={setQuery}
-              onBack={() => setCityId(null)}
-              onPick={openPerson}
-              onAct={(kind) => sim.send({ type: "providence", cityId, kind })}
-            />
-          )}
-        </div>
+          <div className={`main ${cityId !== null ? "full" : ""}`}>
+            {cityId === null ? (
+              <Overview view={ov} onOpenCity={(i) => selectCity(i)} />
+            ) : (
+              <CityPanel
+                overview={ov}
+                cityId={cityId}
+                view={cityView?.kind === "city" ? cityView : null}
+                search={searchView?.kind === "search" ? searchView : null}
+                selected={selectedView?.kind === "citizen" ? selectedView : null}
+                selectedId={selected}
+                query={query}
+                onQuery={setQuery}
+                onCity={selectCity}
+                onSelect={setSelected}
+                onOpen={openPerson}
+                onTree={(id) => push({ kind: "tree", id })}
+                onFollow={(id) => sim.send({ type: "follow", id })}
+                onAct={(kind) => sim.send({ type: "providence", cityId, kind })}
+              />
+            )}
+          </div>
+          <div className="time">
+            <strong>{formatDate(Math.max(0, ov.tick))}</strong>
+            {SPEED_BUTTONS.map((b) => (
+              <button key={b.speed} title={b.title} className={ov.speed === b.speed ? "on" : ""} onClick={() => sim.send({ type: "set_speed", speed: b.speed })}>
+                {b.label}
+              </button>
+            ))}
+          </div>
           {drawer && (
             <div className="drawer">
               <div className="drawer-bar">
