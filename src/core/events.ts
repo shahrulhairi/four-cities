@@ -4,7 +4,23 @@
  * display: events are only written by systems, as things happen.
  */
 
-export type EventKind = "world_founded" | "birth" | "death" | "providence";
+export type EventKind =
+  | "world_founded"
+  | "birth"
+  | "death"
+  | "providence"
+  | "partnership"
+  | "separation"
+  | "child_decision"
+  | "job"
+  | "job_lost"
+  | "graduation"
+  | "moved_out"
+  | "retired"
+  | "famine"
+  | "weather"
+  | "outbreak"
+  | "city_milestone";
 
 export interface Cause {
   /** An earlier event that led to this one. */

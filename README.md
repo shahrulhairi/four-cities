@@ -4,16 +4,20 @@ An autonomous civilisation simulation for the browser. Four cities of individual
 
 Design document: see the project's "FOUR CITIES — Foundation Design" doc.
 
-## Status: Milestone 0 (foundations)
+## Status: Milestone 1 (Year Zero), in progress on branch `m1-year-zero`
 
-- Seeded random streams (`src/core/rng.ts`), one per system, no `Math.random`.
-- Monthly simulation clock and a deterministic event scheduler.
-- Citizen storage as typed arrays (Structure of Arrays), cold data separate.
-- Event log where every event records its causes.
-- Simulation runs in a Web Worker; the UI talks to it only through messages (`src/worker/protocol.ts`).
-- Headless runner and determinism tests.
+Four cities of individually simulated people who live for generations without player control.
 
-Milestone 0 has ageing and death only, no births, so populations die out over a century. Births, families, jobs and decisions arrive in Milestone 1.
+- **Citizens**: identity, 7 personality axes, 10 needs, aptitude, health, mood, memories, life history.
+- **Decisions** (utility scoring with weighted chance, `src/core/decide.ts`): school, work, partners, children, leaving home, retirement. Every decision records the factors that tipped it.
+- **Life cycle**: births with inherited and culture-shaped personality, households, separation, ageing, death with causes, inheritance.
+- **Economy**: six occupations, wages from real spending, food and housing markets, a city treasury that pays teachers and healers and buys food for the hungry. Money is conserved (tested).
+- **World**: natural good and bad harvests, fever outbreaks, famines detected from hunger levels.
+- **Providence**: favourable seasons, drought, epidemic, paid for with Influence (10 per year, max 100), or free in sandbox mode.
+- **Observer UI** (React + PixiJS): four-city overview, district map of every citizen, citizen profiles, follow a life, family trees, event feed, and a "why?" view that walks recorded causes.
+- **Saves**: one slot in IndexedDB; loading and continuing gives exactly the same world (tested).
+
+Known gaps: city outcomes are still fairly predictable from starting culture (the plains city usually grows most); literacy drifts down in every city until education policy arrives in Milestone 3.
 
 ## Commands
 
@@ -22,7 +26,8 @@ npm install
 npm test            # unit and determinism tests
 npm run typecheck
 npm run sim -- 1 100   # headless: seed 1, 100 years, prints a world hash
-npm run dev         # placeholder browser UI
+npm run dev         # the game in your browser
+npm run batch -- 10 100   # balance check: 10 seeds x 100 years
 ```
 
 ## Layout

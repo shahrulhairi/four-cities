@@ -69,7 +69,7 @@ describe("World", () => {
     runTicks(b, 50 * TICKS_PER_YEAR);
     expect(worldHash(a)).toBe(worldHash(b));
     expect(a.events.events.length).toBe(b.events.events.length);
-  });
+  }, 60_000);
 
   it("diverges for different seeds", () => {
     const a = createWorld(defaultConfig(1));
@@ -90,7 +90,8 @@ describe("World", () => {
       expect(w.citizens.alive[id]).toBe(0);
       expect(w.citizens.cold[id]?.causeOfDeath).toBeTruthy();
     }
-    expect(w.citizens.count).toBe(2000);
+    // The dead keep their records: nobody is ever removed.
+    expect(w.citizens.count).toBe(w.citizens.livingCount() + deaths.length);
   });
 
   it("records a census every year", () => {
@@ -106,8 +107,8 @@ describe("Engine (worker host)", () => {
     const e = new Engine((r) => replies.push(r), 77);
     e.handle({ type: "step", ticks: 24 });
     e.handle({ type: "hash" });
-    const view = replies.find((r) => r.type === "view");
-    expect(view?.type === "view" && view.view.kind === "overview" && view.view.tick).toBe(24);
+    const view = replies.find((r) => r.type === "overview");
+    expect(view?.type === "overview" && view.view.tick).toBe(24);
     const hash = replies.find((r) => r.type === "hash");
     const direct = createWorld(defaultConfig(77));
     runTicks(direct, 24);

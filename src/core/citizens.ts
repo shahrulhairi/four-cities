@@ -35,10 +35,43 @@ export const NEED_NAMES = ["food", "shelter", "safety", "health", "financial", "
 
 export const NONE = -1;
 
+export const enum Occ {
+  None = -1,
+  Retired = -2,
+  Farmer = 0,
+  Builder = 1,
+  Teacher = 2,
+  Healer = 3,
+  Trader = 4,
+  Labourer = 5,
+}
+export const OCCUPATIONS = ["farmer", "builder", "teacher", "healer", "trader", "labourer"] as const;
+export const OCC_COUNT = 6;
+
+export const enum Edu {
+  None = 0,
+  Primary = 1,
+  Secondary = 2,
+}
+export const EDU_NAMES = ["no schooling", "primary", "secondary"] as const;
+
+export interface Memory {
+  tag: string;
+  strength: number; // 0..1, fades over time
+  tick: number;
+  eventId?: number;
+}
+
 export interface CitizenCold {
   givenName: string;
   familyName: string;
   history: number[]; // event ids
+  memories: Memory[];
+  children: number[];
+  /** 0 = attracted to the other sex, 1 = same sex, 2 = both. */
+  orientation: 0 | 1 | 2;
+  /** Compatibility with current partner, 0..1. */
+  partnerCompat: number;
   deathTick?: number;
   causeOfDeath?: string;
 }
@@ -55,6 +88,10 @@ export class CitizenStore {
   mood!: Float32Array;
   aptitude!: Float32Array;
   education!: Uint8Array;
+  /** 1 while enrolled in school. */
+  inSchool!: Uint8Array;
+  /** Consecutive months without enough food. */
+  hungerMonths!: Uint8Array;
   occupation!: Int16Array;
   householdId!: Int32Array;
   motherId!: Int32Array;
@@ -90,6 +127,8 @@ export class CitizenStore {
     this.mood = grow(this.mood, Float32Array, cap);
     this.aptitude = grow(this.aptitude, Float32Array, cap);
     this.education = grow(this.education, Uint8Array, cap);
+    this.inSchool = grow(this.inSchool, Uint8Array, cap);
+    this.hungerMonths = grow(this.hungerMonths, Uint8Array, cap);
     this.occupation = grow(this.occupation, Int16Array, cap);
     this.householdId = grow(this.householdId, Int32Array, cap);
     this.motherId = grow(this.motherId, Int32Array, cap);
@@ -125,7 +164,7 @@ export class CitizenStore {
     this.fatherId[id] = init.fatherId ?? NONE;
     this.partnerId[id] = NONE;
     for (let n = 0; n < NEED_COUNT; n++) this.needs[id * NEED_COUNT + n] = 0.7;
-    this.cold[id] = { givenName: init.givenName, familyName: init.familyName, history: [] };
+    this.cold[id] = { givenName: init.givenName, familyName: init.familyName, history: [], memories: [], children: [], orientation: 0, partnerCompat: 0 };
     return id;
   }
 
@@ -163,6 +202,8 @@ export class CitizenStore {
       this.mood.subarray(0, c),
       this.aptitude.subarray(0, c),
       this.education.subarray(0, c),
+      this.inSchool.subarray(0, c),
+      this.hungerMonths.subarray(0, c),
       this.occupation.subarray(0, c),
       this.householdId.subarray(0, c),
       this.motherId.subarray(0, c),
